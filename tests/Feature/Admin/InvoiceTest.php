@@ -74,6 +74,39 @@ test('an overdue invoice reports how many days overdue it is', function () {
     Carbon::setTestNow();
 });
 
+test('the invoice list omits days overdue, unlike the single invoice response', function () {
+    Carbon::setTestNow('2026-06-15 10:00:00');
+
+    Invoice::factory()->create([
+        'status' => Invoice::STATUS_SENT,
+        'due_date' => '2026-06-03',
+        'overdue' => true,
+    ]);
+
+    getJson('api/v1/invoices?page=1&limit=20')
+        ->assertOk()
+        ->assertJsonMissingPath('data.0.days_overdue');
+
+    Carbon::setTestNow();
+});
+
+test('an invoice overdue by less than a day reports 0 days overdue', function () {
+    Carbon::setTestNow('2026-06-15 10:00:00');
+
+    $invoice = Invoice::factory()->create([
+        'status' => Invoice::STATUS_SENT,
+        'due_date' => '2026-06-15',
+        'overdue' => true,
+    ]);
+
+    getJson("api/v1/invoices/{$invoice->id}")
+        ->assertOk()
+        ->assertJsonPath('data.overdue', 1)
+        ->assertJsonPath('data.days_overdue', 0);
+
+    Carbon::setTestNow();
+});
+
 test('a paid invoice never reports days overdue even past its due date', function () {
     Carbon::setTestNow('2026-06-15 10:00:00');
 

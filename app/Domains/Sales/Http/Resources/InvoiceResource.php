@@ -90,7 +90,14 @@ class InvoiceResource extends JsonResource
             'sales_tax_type' => $invoice->sales_tax_type,
             'sales_tax_address_type' => $invoice->sales_tax_address_type,
             'overdue' => $invoice->overdue,
-            'days_overdue' => $invoice->daysOverdue(),
+
+            // The detail page's badge only; omitted from the list so a page of
+            // rows isn't computing it for every invoice. `show()` is the only
+            // action that eager-loads `allocations`, so that is what gates it.
+            'days_overdue' => $this->when(
+                $invoice->relationLoaded('allocations'),
+                fn () => $invoice->daysOverdue()
+            ),
 
             // Just enough of each reversing document for the UI to flag the
             // invoice as cancelled and link through to the storno. Suppressed
