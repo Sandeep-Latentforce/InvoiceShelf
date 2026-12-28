@@ -21,7 +21,7 @@
         </div>
 
         <template
-          v-if="[EstimateStatus.SENT, EstimateStatus.VIEWED].includes(currentEstimate?.status)"
+          v-if="currentEstimate && [EstimateStatus.SENT, EstimateStatus.VIEWED].includes(currentEstimate.status)"
           #actions
         >
           <BaseButton variant="white" @click="rejectEstimate">
