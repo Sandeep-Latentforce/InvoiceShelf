@@ -20,7 +20,10 @@
           </BaseEstimateStatusBadge>
         </div>
 
-        <template v-if="currentEstimate?.status === 'DRAFT'" #actions>
+        <template
+          v-if="currentEstimate && [EstimateStatus.SENT, EstimateStatus.VIEWED].includes(currentEstimate.status)"
+          #actions
+        >
           <BaseButton variant="white" @click="rejectEstimate">
             {{ $t('estimates.reject_estimate') }}
           </BaseButton>
