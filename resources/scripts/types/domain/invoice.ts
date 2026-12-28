@@ -132,6 +132,7 @@ export interface Invoice {
   sales_tax_type: string | null
   sales_tax_address_type: string | null
   overdue: boolean | null
+  days_overdue: number
   payment_allocations?: InvoicePaymentAllocation[]
   items?: InvoiceItem[]
   customer?: Customer

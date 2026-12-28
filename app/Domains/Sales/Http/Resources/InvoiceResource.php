@@ -90,6 +90,7 @@ class InvoiceResource extends JsonResource
             'sales_tax_type' => $invoice->sales_tax_type,
             'sales_tax_address_type' => $invoice->sales_tax_address_type,
             'overdue' => $invoice->overdue,
+            'days_overdue' => $invoice->daysOverdue(),
 
             // Just enough of each reversing document for the UI to flag the
             // invoice as cancelled and link through to the storno. Suppressed

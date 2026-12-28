@@ -12,6 +12,7 @@ use App\Domains\Sales\Mail\SendInvoiceMail;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Taxation\Models\Tax;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
 
@@ -54,6 +55,50 @@ test('testGetInvoices', function () {
     $response = getJson('api/v1/invoices?page=1&type=OVERDUE&limit=20');
 
     $response->assertOk();
+});
+
+test('an overdue invoice reports how many days overdue it is', function () {
+    Carbon::setTestNow('2026-06-15 10:00:00');
+
+    $invoice = Invoice::factory()->create([
+        'status' => Invoice::STATUS_SENT,
+        'due_date' => '2026-06-03',
+        'overdue' => true,
+    ]);
+
+    getJson("api/v1/invoices/{$invoice->id}")
+        ->assertOk()
+        ->assertJsonPath('data.overdue', 1)
+        ->assertJsonPath('data.days_overdue', 12);
+
+    Carbon::setTestNow();
+});
+
+test('a paid invoice never reports days overdue even past its due date', function () {
+    Carbon::setTestNow('2026-06-15 10:00:00');
+
+    $invoice = completionInvoice(10000, 0, 0);
+    $invoice->update(['due_date' => '2026-06-03']);
+    $payment = Payment::factory()->create([
+        'company_id' => $invoice->company_id,
+        'customer_id' => $invoice->customer_id,
+        'amount' => 10000,
+    ]);
+    PaymentAllocation::factory()->create([
+        'payment_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => 10000,
+        'base_amount' => 10000,
+    ]);
+
+    postJson("api/v1/invoices/{$invoice->id}/status", ['status' => Invoice::STATUS_COMPLETED])
+        ->assertOk();
+
+    getJson("api/v1/invoices/{$invoice->id}")
+        ->assertOk()
+        ->assertJsonPath('data.overdue', 0);
+
+    Carbon::setTestNow();
 });
 
 test('cannot convert an invoice belonging to another company', function () {
