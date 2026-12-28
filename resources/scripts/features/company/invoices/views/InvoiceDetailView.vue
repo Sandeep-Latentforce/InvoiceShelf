@@ -12,7 +12,9 @@
             <BaseInvoiceStatusLabel :status="invoiceData.status" />
           </BaseInvoiceStatusBadge>
           <BasePaidStatusBadge v-if="invoiceData.overdue" status="OVERDUE">
-            {{ $t('invoices.overdue') }}
+            {{ invoiceData.days_overdue
+              ? $t('invoices.overdue_by', { count: invoiceData.days_overdue }, invoiceData.days_overdue)
+              : $t('invoices.overdue') }}
           </BasePaidStatusBadge>
           <BasePaidStatusBadge
             v-else-if="invoiceData.type !== 'CREDIT_NOTE'"

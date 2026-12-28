@@ -582,6 +582,7 @@
     "unpaid": "Unpaid",
     "viewed": "Viewed",
     "overdue": "Overdue",
+    "overdue_by": "{count} day overdue | {count} days overdue",
     "completed": "Completed",
     "customer": "Customer",
     "paid_status": "Paid status",
