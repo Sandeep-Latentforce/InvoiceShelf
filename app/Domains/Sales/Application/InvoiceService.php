@@ -135,11 +135,20 @@ class InvoiceService implements InvoicePdfDataProvider
         $attributes['base_due_amount'] = MoneyConversion::toBaseMinor($attributes['due_amount'], $attributes['exchange_rate']);
         $attributes['customer_sequence_number'] = $serial->nextCustomerSequenceNumber;
 
+        $wasOverdue = (bool) $invoice->overdue;
+
         $invoice->update($attributes);
 
         $statusData = $invoice->getInvoiceStatusByAmount($attributes['due_amount']);
         if (! empty($statusData)) {
             $invoice->update($statusData);
+        }
+
+        // The nightly sweep is the only thing that marks an invoice overdue
+        // (it is also what sends the notice); saving here may only clear it,
+        // when the new due date is no longer in the past.
+        if ($wasOverdue && $invoice->daysOverdue() === 0) {
+            $invoice->update(['overdue' => false]);
         }
 
         $companyCurrency = CompanySetting::getSetting('currency', $invoice->company_id);

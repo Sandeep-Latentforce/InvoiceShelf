@@ -301,6 +301,75 @@ test('update invoice', function () {
     ]);
 });
 
+test('updating the due date to today clears an overdue invoice', function () {
+    $invoice = Invoice::factory()->create([
+        'invoice_date' => '1988-07-18',
+        'due_date' => '1988-08-18',
+        'overdue' => true,
+    ]);
+
+    $invoice2 = Invoice::factory()
+        ->raw([
+            'due_date' => now()->format('Y-m-d'),
+            'overdue' => true,
+            'taxes' => [Tax::factory()->raw()],
+            'items' => [InvoiceItem::factory()->raw()],
+        ]);
+
+    putJson('api/v1/invoices/'.$invoice->id, $invoice2)->assertOk();
+
+    $this->assertDatabaseHas('invoices', [
+        'id' => $invoice->id,
+        'overdue' => false,
+    ]);
+});
+
+test('updating the due date to an empty value clears an overdue invoice', function () {
+    $invoice = Invoice::factory()->create([
+        'invoice_date' => '1988-07-18',
+        'due_date' => '1988-08-18',
+        'overdue' => true,
+    ]);
+
+    $invoice2 = Invoice::factory()
+        ->raw([
+            'due_date' => null,
+            'overdue' => true,
+            'taxes' => [Tax::factory()->raw()],
+            'items' => [InvoiceItem::factory()->raw()],
+        ]);
+
+    putJson('api/v1/invoices/'.$invoice->id, $invoice2)->assertOk();
+
+    $this->assertDatabaseHas('invoices', [
+        'id' => $invoice->id,
+        'overdue' => false,
+    ]);
+});
+
+test('updating the due date to another past date keeps an invoice overdue', function () {
+    $invoice = Invoice::factory()->create([
+        'invoice_date' => '1988-07-18',
+        'due_date' => '1988-08-18',
+        'overdue' => true,
+    ]);
+
+    $invoice2 = Invoice::factory()
+        ->raw([
+            'due_date' => '1988-08-25',
+            'overdue' => false,
+            'taxes' => [Tax::factory()->raw()],
+            'items' => [InvoiceItem::factory()->raw()],
+        ]);
+
+    putJson('api/v1/invoices/'.$invoice->id, $invoice2)->assertOk();
+
+    $this->assertDatabaseHas('invoices', [
+        'id' => $invoice->id,
+        'overdue' => true,
+    ]);
+});
+
 test('update validates using a form request', function () {
     $this->assertActionUsesFormRequest(
         InvoicesController::class,
